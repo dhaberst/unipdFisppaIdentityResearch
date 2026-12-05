@@ -227,3 +227,4 @@ __marimo__/
 articles/
 articles_*.db
 export*.csv
+manual*.csv
