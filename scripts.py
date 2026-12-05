@@ -7,6 +7,7 @@ from datetime import datetime
 ROOT = Path(__file__).resolve().parent
 DATABASE_PATH = ROOT / "articles.db"
 GROUNDTRUTH_PATH = ROOT / "manual_classification_groundtruth.csv"
+PREDICTION_METHOD = "all_1_or_2"
 
 SCRIPTS = [
     "sample_all_classifications_equal_1",
@@ -184,15 +185,29 @@ def evaluate_manual_classification_accuracy():
                 continue
 
             matched_groundtruth[identifier] = actual
-            predictions[identifier] = int(
-                sum(value in (1, 2) for value in article) >= 2
-            )
+
+            if PREDICTION_METHOD == "any_positive":
+               predictions[identifier] = int(
+                    sum(value in (1, 2) for value in article) >= 2
+                )
+            elif PREDICTION_METHOD == "only_1_majority":
+                predictions[identifier] = int(
+                    sum(value == 1 for value in article) >= 2
+                )
+            elif PREDICTION_METHOD == "strict_all_1":
+                predictions[identifier] = int(
+                    all(value == 1 for value in article)
+                )
+            elif PREDICTION_METHOD == "all_1_or_2":
+                predictions[identifier] = int(
+                    all(value in (1, 2) for value in article)
+                )
 
     print(f"Ground-truth identifiers: {len(groundtruth)}")
     print(f"Matched articles evaluated: {len(matched_groundtruth)}")
     print(f"Skipped: {missing_articles}")
     print(f"Skipped (missing model classifications): {missing_classifications}")
-    print("\nMajority-vote accuracy (1 and 2 count as positive):")
+    print(f"\n{PREDICTION_METHOD} accuracy:")
     print_accuracy(
         "Overall",
         confusion_counts(matched_groundtruth, predictions),
